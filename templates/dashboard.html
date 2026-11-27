@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SmartFeed AI Dashboard</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>SmartFeed AI</h2>
+
+    <a href="/">Home</a>
+    <a href="/feedback">Give Feedback</a>
+    <a href="/dashboard" class="active">Dashboard</a>
+</div>
+
+<div class="main">
+
+    <header>
+        <h1>Feedback Dashboard</h1>
+        <p>Student Feedback Analysis System</p>
+    </header>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Total Feedback</h3>
+            <h2>{{ total }}</h2>
+        </div>
+
+        <div class="card positive">
+            <h3>Positive</h3>
+            <h2>{{ positive }}</h2>
+        </div>
+
+        <div class="card negative">
+            <h3>Negative</h3>
+            <h2>{{ negative }}</h2>
+        </div>
+
+        <div class="card neutral">
+            <h3>Neutral</h3>
+            <h2>{{ neutral }}</h2>
+        </div>
+
+    </div>
+
+    <div class="chart-box">
+        <h2>Sentiment Analysis</h2>
+
+        <div class="chart-container">
+            <canvas id="sentimentChart"></canvas>
+        </div>
+    </div>
+
+    <div class="feedback-box">
+        <h2>Recent Feedback</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Feedback</th>
+                    <th>Sentiment</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in recent_feedback %}
+                <tr>
+                    <td>{{ item.feedback }}</td>
+                    <td>{{ item.sentiment }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="2">No feedback available</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    const positive = Number({{ positive | tojson }});
+    const negative = Number({{ negative | tojson }});
+    const neutral = Number({{ neutral | tojson }});
+
+    new Chart(document.getElementById('sentimentChart'), {
+        type: 'doughnut',
+
+        data: {
+            labels: ['Positive', 'Negative', 'Neutral'],
+
+            datasets: [{
+                data: [positive, negative, neutral],
+                backgroundColor: [
+                    '#22c55e',
+                    '#ef4444',
+                    '#f59e0b'
+                ],
+                borderWidth: 2
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+</script>
+
+</body>
+</html>
