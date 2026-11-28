@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartFeed AI - AI Suggestions</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f5fb;
+            color: #26324a;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .navbar h2 {
+            color: #5145cd;
+        }
+
+        .navbar a {
+            text-decoration: none;
+            color: #555;
+            margin-left: 18px;
+            font-weight: bold;
+        }
+
+        .heading {
+            margin-bottom: 25px;
+        }
+
+        .heading h1 {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .heading p {
+            color: #777;
+            line-height: 1.6;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            border-left: 5px solid #7161ef;
+            box-shadow: 0 4px 15px #0000000d;
+            margin-bottom: 25px;
+        }
+
+        .summary-card h3 {
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .summary-card h2 {
+            font-size: 35px;
+            color: #5145cd;
+        }
+
+        .suggestion-card {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px #0000000d;
+            border-left: 5px solid #ef4444;
+        }
+
+        .suggestion-card h2 {
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        .count {
+            display: inline-block;
+            background: #fff0f0;
+            color: #dc2626;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .suggestion-text {
+            background: #f0efff;
+            padding: 16px;
+            border-radius: 10px;
+            line-height: 1.7;
+        }
+
+        .empty-state {
+            background: white;
+            padding: 45px 25px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 4px 15px #0000000d;
+        }
+
+        .empty-state h2 {
+            color: #22a06b;
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            color: #777;
+            line-height: 1.7;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+            color: #5145cd;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        @media(max-width: 700px) {
+            body {
+                padding: 15px;
+            }
+
+            .navbar {
+                align-items: flex-start;
+            }
+
+            .navbar a {
+                margin: 0 12px 0 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="navbar">
+        <h2>SmartFeed AI</h2>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="/feedback">Feedback</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/analysis">Analytics</a>
+        </nav>
+    </div>
+
+    <div class="heading">
+        <h1>AI Improvement Suggestions</h1>
+        <p>
+            Analyze negative student feedback and identify
+            areas that need improvement.
+        </p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Total Negative Feedback</h3>
+        <h2>{{ total_negative }}</h2>
+    </div>
+
+    {% if suggestions %}
+
+        {% for item in suggestions %}
+
+        <div class="suggestion-card">
+
+            <h2>{{ item.category }}</h2>
+
+            <div class="count">
+                {{ item.count }} Negative Feedback
+            </div>
+
+            <div class="suggestion-text">
+                <strong>AI Recommendation:</strong>
+                <p>{{ item.suggestion }}</p>
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-state">
+            <h2>Great! No Negative Feedback</h2>
+            <p>
+                There are no negative feedback entries yet.
+                Improvement suggestions will appear here
+                when negative feedback is received.
+            </p>
+        </div>
+
+    {% endif %}
+
+    <a href="/dashboard" class="back-link">
+        ← Back to Dashboard
+    </a>
+
+</div>
+
+</body>
+</html>

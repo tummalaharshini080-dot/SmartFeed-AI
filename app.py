@@ -1,17 +1,77 @@
 
+
 from flask import Flask, render_template, request, redirect, url_for, flash, Response
 import sqlite3
 import joblib
 import re
 import csv
 import io
+
+app = Flask(__name__)
+app.secret_key = "smartfeed_secret_key"
+
+model = joblib.load("sentiment_model.pkl")
+
+# Available feedback categories
+CATEGORIES = [
+    "Teaching",
+    "Infrastructure",
+    "Faculty",
+    "Library",
+    "Labs",
+    "Canteen",
+    "Other"
+]
+
+# AI Improvement Suggestions
+SUGGESTION_RULES = {
+    "Teaching": "Conduct interactive classes and improve teaching methods.",
+    "Infrastructure": "Improve classroom facilities, internet connectivity and campus infrastructure.",
+    "Faculty": "Arrange faculty development programs and improve student-faculty interaction.",
+    "Library": "Update library books, provide digital resources and improve library facilities.",
+    "Labs": "Maintain laboratory equipment and provide practical learning opportunities.",
+    "Canteen": "Improve food quality, hygiene and cleanliness in the canteen.",
+    "Other": "Review student complaints and take suitable improvement actions."
+}
+
+
+def generate_ai_suggestions():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT COALESCE(category, 'Other') AS category,
+               COUNT(*) AS total
+        FROM feedback
+        WHERE sentiment = 'Negative'
+        GROUP BY COALESCE(category, 'Other')
+        ORDER BY total DESC
+    """)
+
+    negative_data = cursor.fetchall()
+    conn.close()
+
+    suggestions = []
+
+    for row in negative_data:
+        category = row["category"]
+
+        suggestions.append({
+            "category": category,
+            "count": row["total"],
+            "suggestion": SUGGESTION_RULES.get(
+                category,
+                SUGGESTION_RULES["Other"]
+            )
+        })
+
+    return suggestions
+
+
 # NLP Text Preprocessing
 def preprocess_text(text):
-
     text = text.lower()
-
     text = re.sub(r'[^a-zA-Z\s]', '', text)
-
     text = re.sub(r'\s+', ' ', text)
 
     stop_words = {
@@ -21,105 +81,188 @@ def preprocess_text(text):
     }
 
     words = text.split()
-
     words = [word for word in words if word not in stop_words]
 
     return " ".join(words)
-app = Flask(__name__)
-app.secret_key = "smartfeed_secret_key"
-model = joblib.load("sentiment_model.pkl")
-@app.route('/')
-def home():
-    return render_template('index.html')
-# Feedback Page
-@app.route('/feedback')
-def feedback():
-    return render_template('feedback.html')
-# Submit Feedback
-@app.route('/submit_feedback', methods=['POST'])
-def submit_feedback():
-
-    feedback_text = request.form.get('feedback')
-
-    if feedback_text and feedback_text.strip():
-
-        # NLP preprocessing
-        cleaned_text = preprocess_text(feedback_text)
-
-        # ML sentiment prediction
-        prediction = model.predict([cleaned_text])[0]
-
-        conn = sqlite3.connect("feedback.db")
-        cursor = conn.cursor()
-
-        cursor.execute("""
-            INSERT INTO feedback (feedback, sentiment)
-            VALUES (?, ?)
-        """, (feedback_text, prediction))
-
-        conn.commit()
-        conn.close()
-
-        flash(
-            f"Feedback submitted successfully! Sentiment: {prediction}",
-            "success"
-        )
-
-    return redirect(url_for('feedback'))
 
 
-# Create database and table
-def create_database():
+# Database connection
+def get_db_connection():
     conn = sqlite3.connect("feedback.db")
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+# Create database and update existing table
+def create_database():
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS feedback (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             feedback TEXT NOT NULL,
-            sentiment TEXT NOT NULL
+            sentiment TEXT NOT NULL,
+            created_at TEXT,
+            category TEXT DEFAULT 'Other'
         )
     """)
-   
+
+    cursor.execute("PRAGMA table_info(feedback)")
+    columns = [column["name"] for column in cursor.fetchall()]
+
+    if "created_at" not in columns:
+        cursor.execute(
+            "ALTER TABLE feedback ADD COLUMN created_at TEXT"
+        )
+
+    if "category" not in columns:
+        cursor.execute(
+            "ALTER TABLE feedback ADD COLUMN category TEXT DEFAULT 'Other'"
+        )
+
     conn.commit()
     conn.close()
 
-# Dashboard route
+
+# Home Page
+@app.route('/')
+def home():
+    return render_template('index.html')
+
+
+# Feedback Page
+@app.route('/feedback')
+def feedback():
+    return render_template('feedback.html')
+
+
+# Submit Feedback
+@app.route('/submit_feedback', methods=['POST'])
+def submit_feedback():
+
+    feedback_text = request.form.get('feedback', '').strip()
+    category = request.form.get('category', '').strip()
+
+    if not feedback_text:
+        flash("Please enter your feedback.", "error")
+        return redirect(url_for('feedback'))
+
+    if category not in CATEGORIES:
+        flash("Please select a valid feedback category.", "error")
+        return redirect(url_for('feedback'))
+
+    cleaned_text = preprocess_text(feedback_text)
+
+    prediction = model.predict([cleaned_text])[0]
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        INSERT INTO feedback (feedback, sentiment, created_at, category)
+        VALUES (?, ?, CURRENT_TIMESTAMP, ?)
+    """, (feedback_text, prediction, category))
+
+    conn.commit()
+    conn.close()
+
+    flash(
+        f"Feedback submitted successfully! Sentiment: {prediction}",
+        "success"
+    )
+
+    return redirect(url_for('feedback'))
+
+
+# Dashboard
 @app.route('/dashboard')
 def dashboard():
 
-    conn = sqlite3.connect("feedback.db")
-    conn.row_factory = sqlite3.Row
+    conn = get_db_connection()
     cursor = conn.cursor()
 
+    # Total feedback
     cursor.execute("SELECT COUNT(*) FROM feedback")
     total = cursor.fetchone()[0]
 
+    # Positive feedback
     cursor.execute("""
         SELECT COUNT(*) FROM feedback
         WHERE sentiment = 'Positive'
     """)
     positive = cursor.fetchone()[0]
 
+    # Negative feedback
     cursor.execute("""
         SELECT COUNT(*) FROM feedback
         WHERE sentiment = 'Negative'
     """)
     negative = cursor.fetchone()[0]
 
+    # Neutral feedback
     cursor.execute("""
         SELECT COUNT(*) FROM feedback
         WHERE sentiment = 'Neutral'
     """)
     neutral = cursor.fetchone()[0]
 
+    # Recent feedback
     cursor.execute("""
-        SELECT feedback, sentiment
+        SELECT feedback, sentiment, created_at, category
         FROM feedback
-        ORDER BY id  ASC
+        ORDER BY id DESC
         LIMIT 5
     """)
     recent_feedback = cursor.fetchall()
+
+    # Monthly feedback trend
+    cursor.execute("""
+        SELECT
+            strftime('%Y-%m', created_at) AS month,
+            COUNT(*) AS total,
+            SUM(CASE WHEN sentiment = 'Positive' THEN 1 ELSE 0 END) AS positive,
+            SUM(CASE WHEN sentiment = 'Negative' THEN 1 ELSE 0 END) AS negative,
+            SUM(CASE WHEN sentiment = 'Neutral' THEN 1 ELSE 0 END) AS neutral
+        FROM feedback
+        WHERE created_at IS NOT NULL
+        GROUP BY strftime('%Y-%m', created_at)
+        ORDER BY month ASC
+    """)
+
+    monthly_data = cursor.fetchall()
+
+    month_labels = [row["month"] for row in monthly_data]
+    monthly_totals = [row["total"] for row in monthly_data]
+    monthly_positive = [row["positive"] for row in monthly_data]
+    monthly_negative = [row["negative"] for row in monthly_data]
+    monthly_neutral = [row["neutral"] for row in monthly_data]
+          # Alert System
+    negative_percentage = (negative / total * 100) if total > 0 else 0
+
+    if negative_percentage >= 50:
+        alert_level = "High Alert"
+        alert_message = "Negative feedback is very high. Immediate action is required!"
+
+    elif negative_percentage >= 25:
+        alert_level = "Warning"
+        alert_message = "Negative feedback is increasing. Please review student complaints."
+
+    else:
+        alert_level = "Normal"
+        alert_message = "Feedback status is normal. Keep improving!"
+    # Category-wise feedback counts
+    cursor.execute("""
+        SELECT category, COUNT(*) AS total
+        FROM feedback
+        GROUP BY category
+        ORDER BY total DESC
+    """)
+
+    category_data = cursor.fetchall()
+
+    category_labels = [row["category"] for row in category_data]
+    category_counts = [row["total"] for row in category_data]
 
     conn.close()
 
@@ -127,23 +270,49 @@ def dashboard():
         'dashboard.html',
         total=total,
         positive=positive,
-        negative=negative,
+               negative=negative,
         neutral=neutral,
-        recent_feedback=recent_feedback
+        negative_percentage=negative_percentage,
+        alert_level=alert_level,
+        alert_message=alert_message,
+        recent_feedback=recent_feedback,
+        month_labels=month_labels,
+        monthly_totals=monthly_totals,
+        monthly_positive=monthly_positive,
+        monthly_negative=monthly_negative,
+        monthly_neutral=monthly_neutral,
+        category_labels=category_labels,
+        category_counts=category_counts
     )
-# Feedback History Page
+
+
+# AI Suggestions Page
+@app.route('/suggestions')
+def suggestions():
+
+    ai_suggestions = generate_ai_suggestions()
+
+    total_negative = sum(
+        item["count"] for item in ai_suggestions
+    )
+
+    return render_template(
+        'suggestions.html',
+        suggestions=ai_suggestions,
+        total_negative=total_negative
+    )
+
+# Feedback History
 @app.route('/history')
 def history():
 
-    conn = sqlite3.connect("feedback.db")
-    conn.row_factory = sqlite3.Row
-
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("""
-        SELECT id, feedback, sentiment
+        SELECT id, feedback, sentiment, category
         FROM feedback
-        ORDER BY id ASC
+        ORDER BY id DESC
     """)
 
     feedback_list = cursor.fetchall()
@@ -154,17 +323,19 @@ def history():
         'history.html',
         feedback_list=feedback_list
     )
+
+
 # Download Feedback as CSV
 @app.route('/download_csv')
 def download_csv():
 
-    conn = sqlite3.connect("feedback.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute("""
-        SELECT id, feedback, sentiment
+        SELECT id, feedback, sentiment, category, created_at
         FROM feedback
-        ORDER BY id ASC
+        ORDER BY id DESC
     """)
 
     feedback_data = cursor.fetchall()
@@ -173,23 +344,35 @@ def download_csv():
     output = io.StringIO()
     writer = csv.writer(output)
 
-    writer.writerow(["ID", "Student Feedback", "AI Sentiment"])
-    writer.writerows(feedback_data)
+    writer.writerow([
+        "ID",
+        "Student Feedback",
+        "AI Sentiment",
+        "Category",
+        "Date"
+    ])
+
+    writer.writerows([tuple(row) for row in feedback_data])
 
     return Response(
         "\ufeff" + output.getvalue(),
         mimetype="text/csv",
         headers={
-            "Content-Disposition": "attachment; filename=SmartFeed_Feedback.csv"
+            "Content-Disposition":
+            "attachment; filename=SmartFeed_Feedback.csv"
         }
     )
+
+
+
 # Analytics Page
 @app.route('/analysis')
 def analysis():
 
-    conn = sqlite3.connect("feedback.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
+    # Sentiment counts
     cursor.execute("SELECT COUNT(*) FROM feedback")
     total = cursor.fetchone()[0]
 
@@ -211,6 +394,40 @@ def analysis():
     """)
     neutral = cursor.fetchone()[0]
 
+    # Category-wise counts
+    cursor.execute("""
+        SELECT category, COUNT(*) AS total
+        FROM feedback
+        GROUP BY category
+        ORDER BY total DESC
+    """)
+    category_data = cursor.fetchall()
+
+    category_labels = [row["category"] for row in category_data]
+    category_counts = [row["total"] for row in category_data]
+
+    # Monthly feedback counts
+    cursor.execute("""
+        SELECT
+            strftime('%Y-%m', created_at) AS month,
+            COUNT(*) AS total,
+            SUM(CASE WHEN sentiment = 'Positive' THEN 1 ELSE 0 END) AS positive,
+            SUM(CASE WHEN sentiment = 'Negative' THEN 1 ELSE 0 END) AS negative,
+            SUM(CASE WHEN sentiment = 'Neutral' THEN 1 ELSE 0 END) AS neutral
+        FROM feedback
+        WHERE created_at IS NOT NULL
+        GROUP BY strftime('%Y-%m', created_at)
+        ORDER BY month ASC
+    """)
+
+    monthly_data = cursor.fetchall()
+
+    month_labels = [row["month"] for row in monthly_data]
+    monthly_totals = [row["total"] for row in monthly_data]
+    monthly_positive = [row["positive"] for row in monthly_data]
+    monthly_negative = [row["negative"] for row in monthly_data]
+    monthly_neutral = [row["neutral"] for row in monthly_data]
+
     conn.close()
 
     return render_template(
@@ -218,10 +435,20 @@ def analysis():
         total=total,
         positive=positive,
         negative=negative,
-        neutral=neutral
+        neutral=neutral,
+        category_labels=category_labels,
+        category_counts=category_counts,
+        month_labels=month_labels,
+        monthly_totals=monthly_totals,
+        monthly_positive=monthly_positive,
+        monthly_negative=monthly_negative,
+        monthly_neutral=monthly_neutral
     )
-# Create database when application starts
+
+
+# Initialize database
 create_database()
+
 
 if __name__ == '__main__':
     app.run(debug=True, use_reloader=False)

@@ -1,16 +1,115 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>SmartFeed AI Dashboard</title>
+    <title>SmartFeed AI | Dashboard</title>
 
     <link rel="stylesheet"
     href="{{ url_for('static', filename='css/dashboard.css') }}">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+            margin-top: 25px;
+        }
+
+        .chart-box {
+            background: white;
+            padding: 22px;
+            border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+            min-width: 0;
+        }
+
+        .chart-box h2 {
+            font-size: 19px;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+        }
+
+        .trend-box {
+            grid-column: 1 / -1;
+        }
+        .category-box {
+    grid-column: 1 / -1;
+}
+
+        .feedback-box {
+            margin-top: 25px;
+        }
+
+        .sentiment-label {
+            font-weight: bold;
+        }
+
+        .positive-text { color: #16a34a; }
+        .negative-text { color: #dc2626; }
+        .neutral-text { color: #d97706; }
+
+        .empty-chart {
+            color: #777;
+            text-align: center;
+            padding: 35px 10px;
+        }
+                /* Alert System */
+        .alert-box {
+            margin: 25px 0;
+            padding: 22px;
+            border-radius: 14px;
+            border-left: 6px solid;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+        }
+
+        .alert-box h2 {
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+
+        .alert-box p {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .alert-box.high {
+            background: #fee2e2;
+            border-color: #dc2626;
+            color: #991b1b;
+        }
+
+        .alert-box.warning {
+            background: #fef3c7;
+            border-color: #d97706;
+            color: #92400e;
+        }
+
+        .alert-box.normal {
+            background: #dcfce7;
+            border-color: #16a34a;
+            color: #166534;
+        }
+
+        @media (max-width: 800px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .trend-box {
+                grid-column: auto;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -22,6 +121,7 @@
     <a href="/feedback">Give Feedback</a>
     <a href="/dashboard" class="active">Dashboard</a>
     <a href="/analysis">Analytics</a>
+    <a href="/suggestions">AI Suggestions</a>
     <a href="/history">Feedback History</a>
 </div>
 
@@ -29,9 +129,32 @@
 
     <header>
         <h1>Feedback Dashboard</h1>
-        <p>Student Feedback Analysis System</p>
+        <p>AI-Powered Student Feedback Analytics</p>
     </header>
+<!-- Alert System -->
+<div class="alert-box
+    {% if alert_level == 'High Alert' %}high
+    {% elif alert_level == 'Warning' %}warning
+    {% else %}normal{% endif %}">
 
+    <h2>
+        {% if alert_level == 'High Alert' %}
+            ⚠️ High Alert
+        {% elif alert_level == 'Warning' %}
+            ⚠️ Warning
+        {% else %}
+            ✅ Normal Status
+        {% endif %}
+    </h2>
+
+    <p>{{ alert_message }}</p>
+
+    <p>
+        <strong>Negative Feedback:</strong>
+        {{ negative_percentage | round(1) }}%
+    </p>
+</div>
+    <!-- Summary Cards -->
     <div class="cards">
 
         <div class="card">
@@ -56,14 +179,53 @@
 
     </div>
 
-    <div class="chart-box">
-        <h2>Sentiment Analysis</h2>
+    <!-- Charts -->
+    <div class="charts-grid">
 
-        <div class="chart-container">
-            <canvas id="sentimentChart"></canvas>
+        <div class="chart-box">
+            <h2>Sentiment Distribution</h2>
+            <div class="chart-container">
+                <canvas id="sentimentChart"></canvas>
+            </div>
         </div>
-    </div>
 
+        <div class="chart-box">
+            <h2>Sentiment Comparison</h2>
+            <div class="chart-container">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-box trend-box">
+            <h2>Monthly Feedback Trend</h2>
+
+            {% if month_labels %}
+            <div class="chart-container">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+            {% else %}
+            <div class="empty-chart">
+                Monthly trends will appear after new feedback submissions.
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+        <!-- Category-wise Feedback Chart -->
+        <div class="chart-box category-box">
+            <h2>Category-wise Feedback Analysis</h2>
+
+            {% if category_labels %}
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+            {% else %}
+            <div class="empty-chart">
+                No category feedback available yet.
+            </div>
+            {% endif %}
+        </div>
+    <!-- Recent Feedback -->
     <div class="feedback-box">
         <h2>Recent Feedback</h2>
 
@@ -72,6 +234,7 @@
                 <tr>
                     <th>Feedback</th>
                     <th>Sentiment</th>
+                    <th>Date & Time</th>
                 </tr>
             </thead>
 
@@ -79,11 +242,19 @@
                 {% for item in recent_feedback %}
                 <tr>
                     <td>{{ item.feedback }}</td>
-                    <td>{{ item.sentiment }}</td>
+
+                    <td class="sentiment-label
+                        {% if item.sentiment == 'Positive' %}positive-text
+                        {% elif item.sentiment == 'Negative' %}negative-text
+                        {% else %}neutral-text{% endif %}">
+                        {{ item.sentiment }}
+                    </td>
+
+                    <td>{{ item.created_at or 'Previous record' }}</td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="2">No feedback available</td>
+                    <td colspan="3">No feedback available</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -93,10 +264,11 @@
 </div>
 
 <script>
-    const positive = Number({{ positive | tojson }});
-    const negative = Number({{ negative | tojson }});
-    const neutral = Number({{ neutral | tojson }});
+    const positive = {{ positive | tojson }};
+    const negative = {{ negative | tojson }};
+    const neutral = {{ neutral | tojson }};
 
+    // Doughnut Chart
     new Chart(document.getElementById('sentimentChart'), {
         type: 'doughnut',
 
@@ -110,15 +282,152 @@
                     '#ef4444',
                     '#f59e0b'
                 ],
-                borderWidth: 2
+                borderWidth: 2,
+                hoverOffset: 8
             }]
         },
 
         options: {
             responsive: true,
-            maintainAspectRatio: false
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
         }
     });
+
+
+    // Bar Chart
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+
+        data: {
+            labels: ['Positive', 'Negative', 'Neutral'],
+
+            datasets: [{
+                label: 'Feedback Count',
+                data: [positive, negative, neutral],
+                backgroundColor: [
+                    '#22c55e',
+                    '#ef4444',
+                    '#f59e0b'
+                ],
+                borderRadius: 8
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+
+
+    // Monthly Feedback Trend
+    {% if month_labels %}
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'line',
+
+        data: {
+            labels: {{ month_labels | tojson }},
+
+            datasets: [
+                {
+                    label: 'Positive',
+                    data: {{ monthly_positive | tojson }},
+                    borderColor: '#22c55e',
+                    backgroundColor: '#22c55e',
+                    tension: 0.35
+                },
+                {
+                    label: 'Negative',
+                    data: {{ monthly_negative | tojson }},
+                    borderColor: '#ef4444',
+                    backgroundColor: '#ef4444',
+                    tension: 0.35
+                },
+                {
+                    label: 'Neutral',
+                    data: {{ monthly_neutral | tojson }},
+                    borderColor: '#f59e0b',
+                    backgroundColor: '#f59e0b',
+                    tension: 0.35
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+        // Category-wise Feedback Chart
+{% if category_labels %}
+new Chart(document.getElementById('categoryChart'), {
+    type: 'bar',
+
+    data: {
+        labels: {{ category_labels | tojson }},
+
+        datasets: [{
+            label: 'Feedback Count',
+            data: {{ category_counts | tojson }},
+            backgroundColor: [
+                '#6366f1',
+                '#22c55e',
+                '#f59e0b',
+                '#ec4899',
+                '#06b6d4',
+                '#8b5cf6',
+                '#64748b'
+            ],
+            borderRadius: 8
+        }]
+    },
+
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    precision: 0
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+{% endif %}
 </script>
 
 </body>
