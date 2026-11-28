@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SmartFeed AI - Feedback</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #334155);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 35px;
+            width: 380px;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px #0005;
+        }
+
+        h1 {
+            color: #1e293b;
+            text-align: center;
+        }
+
+        p {
+            color: #64748b;
+            text-align: center;
+        }
+
+        textarea {
+            width: 100%;
+            height: 130px;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            resize: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 15px;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        a {
+            display: block;
+            text-align: center;
+            margin-top: 18px;
+            color: #4f46e5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>SmartFeed AI</h1>
+        <p>Share your valuable feedback</p>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div style="
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 15px;">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endwith %}
+
+        <form action="/submit_feedback" method="POST">
+            <textarea name="feedback"
+                placeholder="Write your feedback here..."
+                required></textarea>
+
+            <button type="submit">Submit Feedback</button>
+        </form>
+
+        <a href="/">Back to Home</a>
+    </div>
+
+</body>
+</html>
