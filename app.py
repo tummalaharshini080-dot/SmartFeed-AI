@@ -220,7 +220,8 @@ def analysis():
         negative=negative,
         neutral=neutral
     )
+# Create database when application starts
+create_database()
 
 if __name__ == '__main__':
-    create_database()
     app.run(debug=True, use_reloader=False)
