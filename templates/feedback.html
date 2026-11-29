@@ -128,6 +128,14 @@
         </form>
 
         <a href="/">Back to Home</a>
+        {% if session.get('owner_logged_in') %}
+    <a href="/dashboard">Dashboard</a>
+    <a href="/suggestions">AI Suggestions</a>
+    <a href="/history">Feedback History</a>
+    <a href="/logout">Logout</a>
+{% else %}
+    <a href="/login">Owner Login</a>
+{% endif %}
     </div>
 
 </body>

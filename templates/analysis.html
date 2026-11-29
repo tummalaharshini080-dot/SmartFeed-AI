@@ -170,14 +170,23 @@
 
 <div class="container">
 
-    <div class="navbar">
-        <h2>SmartFeed AI</h2>
-        <nav>
-            <a href="/">Home</a>
-            <a href="/feedback">Give Feedback</a>
-            <a href="/dashboard">Dashboard</a>
-        </nav>
-    </div>
+  <div class="navbar">
+    <h2>SmartFeed AI</h2>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="/feedback">Give Feedback</a>
+        <a href="/dashboard">Dashboard</a>
+
+        {% if session.get('owner_logged_in') %}
+            <a href="/suggestions">AI Suggestions</a>
+            <a href="/history">Feedback History</a>
+            <a href="/logout">Logout</a>
+        {% else %}
+            <a href="/login">Owner Login</a>
+        {% endif %}
+    </nav>
+</div>  
 
     <div class="heading">
         <h1>Analytics Overview</h1>

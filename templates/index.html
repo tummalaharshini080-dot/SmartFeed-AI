@@ -49,6 +49,7 @@
 </head>
 <body>
 
+
 <nav>
     <h2>SmartFeed AI</h2>
     <div>
@@ -56,10 +57,17 @@
         <a href="/feedback">Feedback</a>
         <a href="/dashboard">Dashboard</a>
         <a href="/analysis">Analytics</a>
-         <a href="/suggestions">AI Suggestions</a>
-        <a href="/history">Feedback History</a>
+
+        {% if session.get('owner_logged_in') %}
+            <a href="/suggestions">AI Suggestions</a>
+            <a href="/history">Feedback History</a>
+            <a href="/logout">Logout</a>
+        {% else %}
+            <a href="/login">Owner Login</a>
+        {% endif %}
     </div>
 </nav>
+
 
 <div class="hero">
     <h1>Welcome to <span>SmartFeed AI</span></h1>

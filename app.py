@@ -1,14 +1,21 @@
 
 
-from flask import Flask, render_template, request, redirect, url_for, flash, Response
+from flask import Flask, render_template, request, redirect, url_for, flash, Response, session
 import sqlite3
 import joblib
 import re
 import csv
 import io
+import os
+import hmac
+from functools import wraps
+
 
 app = Flask(__name__)
-app.secret_key = "smartfeed_secret_key"
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "development-secret-key-change-before-deployment"
+)
 
 model = joblib.load("sentiment_model.pkl")
 
@@ -33,6 +40,59 @@ SUGGESTION_RULES = {
     "Canteen": "Improve food quality, hygiene and cleanliness in the canteen.",
     "Other": "Review student complaints and take suitable improvement actions."
 }
+
+# Check whether the current user is the owner
+def owner_required(route_function):
+    @wraps(route_function)
+    def wrapper(*args, **kwargs):
+        if not session.get("owner_logged_in"):
+            return redirect(url_for("login"))
+        return route_function(*args, **kwargs)
+
+    return wrapper
+
+
+# Owner Login
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+
+    if session.get("owner_logged_in"):
+        return redirect(url_for("dashboard"))
+
+    error = None
+
+    if request.method == 'POST':
+        username = request.form.get('username', '')
+        password = request.form.get('password', '')
+
+        owner_username = os.environ.get("OWNER_USERNAME", "")
+        owner_password = os.environ.get("OWNER_PASSWORD", "")
+
+        if (
+            owner_username
+            and owner_password
+            and hmac.compare_digest(username, owner_username)
+            and hmac.compare_digest(password, owner_password)
+        ):
+            session.clear()
+            session["owner_logged_in"] = True
+            flash("Owner login successful!", "success")
+            return redirect(url_for("dashboard"))
+
+        error = "Invalid username or password!"
+
+    return render_template("login.html", error=error)
+
+
+# Owner Logout
+@app.route('/logout')
+@owner_required
+def logout():
+
+    session.clear()
+    flash("You have logged out successfully.", "success")
+
+    return redirect(url_for("home"))
 
 
 def generate_ai_suggestions():
@@ -207,14 +267,18 @@ def dashboard():
     """)
     neutral = cursor.fetchone()[0]
 
-    # Recent feedback
-    cursor.execute("""
-        SELECT feedback, sentiment, created_at, category
-        FROM feedback
-        ORDER BY id DESC
-        LIMIT 5
-    """)
-    recent_feedback = cursor.fetchall()
+    # Recent feedback - Owner only
+    if session.get("owner_logged_in"):
+        cursor.execute("""
+            SELECT feedback, sentiment, created_at, category
+            FROM feedback
+            ORDER BY id DESC
+            LIMIT 5
+        """)
+        recent_feedback = cursor.fetchall()
+    else:
+        recent_feedback = []
+
 
     # Monthly feedback trend
     cursor.execute("""
@@ -237,7 +301,7 @@ def dashboard():
     monthly_positive = [row["positive"] for row in monthly_data]
     monthly_negative = [row["negative"] for row in monthly_data]
     monthly_neutral = [row["neutral"] for row in monthly_data]
-          # Alert System
+    # Alert System
     negative_percentage = (negative / total * 100) if total > 0 else 0
 
     if negative_percentage >= 50:
@@ -276,6 +340,7 @@ def dashboard():
         alert_level=alert_level,
         alert_message=alert_message,
         recent_feedback=recent_feedback,
+        is_owner=session.get("owner_logged_in", False),
         month_labels=month_labels,
         monthly_totals=monthly_totals,
         monthly_positive=monthly_positive,
@@ -288,6 +353,7 @@ def dashboard():
 
 # AI Suggestions Page
 @app.route('/suggestions')
+@owner_required
 def suggestions():
 
     ai_suggestions = generate_ai_suggestions()
@@ -304,6 +370,7 @@ def suggestions():
 
 # Feedback History
 @app.route('/history')
+@owner_required
 def history():
 
     conn = get_db_connection()
@@ -327,6 +394,7 @@ def history():
 
 # Download Feedback as CSV
 @app.route('/download_csv')
+@owner_required
 def download_csv():
 
     conn = get_db_connection()

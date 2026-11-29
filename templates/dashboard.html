@@ -113,7 +113,6 @@
 </head>
 
 <body>
-
 <div class="sidebar">
     <h2>SmartFeed AI</h2>
 
@@ -121,8 +120,14 @@
     <a href="/feedback">Give Feedback</a>
     <a href="/dashboard" class="active">Dashboard</a>
     <a href="/analysis">Analytics</a>
-    <a href="/suggestions">AI Suggestions</a>
-    <a href="/history">Feedback History</a>
+
+    {% if session.get('owner_logged_in') %}
+        <a href="/suggestions">AI Suggestions</a>
+        <a href="/history">Feedback History</a>
+        <a href="/logout">Logout</a>
+    {% else %}
+        <a href="/login">Owner Login</a>
+    {% endif %}
 </div>
 
 <div class="main">
@@ -225,8 +230,9 @@
             </div>
             {% endif %}
         </div>
-    <!-- Recent Feedback -->
-    <div class="feedback-box">
+    <!-- Recent Feedback - Owner Only -->
+{% if is_owner %}
+<div class="feedback-box">
         <h2>Recent Feedback</h2>
 
         <table>
@@ -260,7 +266,7 @@
             </tbody>
         </table>
     </div>
-
+{% endif %}
 </div>
 
 <script>

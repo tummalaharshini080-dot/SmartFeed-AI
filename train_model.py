@@ -74,6 +74,28 @@ data = {
         "The canteen food is terrible",
         "The lab equipment is not working",
         "The college management is not supportive",
+                # Additional Negative Feedback
+        "I don't like the faculty teaching",
+        "I do not like the faculty teaching",
+        "I dont like the faculty teaching",
+        "I dislike the faculty teaching",
+        "I don't like the teaching methods",
+        "I am unhappy with the faculty teaching",
+        "The faculty teaching is not good",
+        "The teacher is not explaining properly",
+        "I am not happy with the teaching",
+        "The teaching is disappointing",
+        "Faculty teaching is very poor",
+        "I don't like this college",
+        "The faculty is bad",
+        "Teachers are not helpful",
+        "I hate the teaching methods",
+        "The teaching quality is not good",
+        "I am dissatisfied with the faculty",
+        "I don't like the way teachers explain",
+        "The faculty is not supportive",
+        "Very disappointing teaching",
+        "I don't like the facauly about her his teaching",
 
         # Neutral
         "Teaching is average",
@@ -99,10 +121,10 @@ data = {
     ],
 
     "sentiment": (
-        ["Positive"] * 20 +
-        ["Negative"] * 20 +
-        ["Neutral"] * 20
-    )
+    ["Positive"] * 20 +
+    ["Negative"] * 41 +
+    ["Neutral"] * 20
+)
 }
 
 
@@ -138,6 +160,8 @@ test_feedback = [
     "The teaching quality is poor",
     "The classroom is average",
     "The college environment is normal"
+        "I don't like the faculty's teaching",
+        "i dont like the facauly about her/his teaching"
 ]
 
 cleaned_tests = [
