@@ -115,7 +115,14 @@
 .chart-box-wide {
     height: 320px;
 }
+.keyword-panel {
+    grid-column: 1 / -1;
+}
 
+.keyword-chart-box {
+    height: 350px;
+    position: relative;
+}
 .empty-chart {
     text-align: center;
     padding: 40px;
@@ -163,6 +170,71 @@
             .navbar { align-items: flex-start; }
             .navbar a { margin: 0 12px 0 0; }
         }
+
+/* Key Insights & Recommendations */
+.insights-section {
+    margin-top: 30px;
+    padding: 30px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px #0000000d;
+}
+
+.insights-section h2 {
+    font-size: 23px;
+    color: #26324a;
+    margin-bottom: 10px;
+}
+
+.insights-subtitle {
+    color: #777;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.insights-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.insight-card {
+    padding: 22px;
+    background: #f8f7ff;
+    border-radius: 14px;
+    border-left: 5px solid #7161ef;
+}
+
+.insight-card h3 {
+    color: #5145cd;
+    font-size: 17px;
+    margin-bottom: 12px;
+}
+
+.insight-card p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.positive-insight {
+    border-left-color: #22c55e;
+}
+
+.negative-insight {
+    border-left-color: #ef4444;
+}
+
+.neutral-insight {
+    border-left-color: #f59e0b;
+}
+
+@media (max-width: 700px) {
+    .insights-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
     </style>
 </head>
 
@@ -315,8 +387,85 @@
             </div>
             {% endif %}
         </div>
+        <!-- Top Complaint Keywords -->
+        <div class="panel keyword-panel">
+            <h2>Top Complaint Keywords</h2>
 
+            <p style="color:#777; margin-bottom:20px;">
+                Frequently reported issues from negative student feedback.
+            </p>
+
+            {% if keyword_labels %}
+            <div class="keyword-chart-box">
+                <canvas id="keywordChart"></canvas>
+            </div>
+            {% else %}
+            <div class="empty-chart">
+                No negative complaint keywords available yet.
+            </div>
+            {% endif %}
+        </div>
     </div>
+
+    <!-- Key Insights & Recommendations -->
+    <section class="insights-section">
+
+        <h2>Key Insights & Recommendations</h2>
+
+        <p class="insights-subtitle">
+            Understand feedback results and discover opportunities for improvement.
+        </p>
+
+        <div class="insights-grid">
+
+            <div class="insight-card">
+                <h3>📊 Overall Feedback</h3>
+                <p>
+                    A total of <strong>{{ total }}</strong> feedback entries
+                    have been received.
+                </p>
+            </div>
+
+            <div class="insight-card positive-insight">
+                <h3>😊 Positive Feedback</h3>
+                <p>
+                    {% if positive > negative %}
+                        Positive feedback is higher. Continue maintaining good student experiences.
+                    {% elif positive > 0 %}
+                        Students have shared positive experiences. Keep improving.
+                    {% else %}
+                        No positive feedback recorded yet.
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="insight-card negative-insight">
+                <h3>⚠️ Improvement Areas</h3>
+                <p>
+                    {% if negative > 0 %}
+                        {{ negative }} negative feedback entries need attention.
+                        Review complaints and address student concerns.
+                    {% else %}
+                        No negative feedback recorded yet.
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="insight-card neutral-insight">
+                <h3>💡 Recommendation</h3>
+                <p>
+                    {% if total > 0 and negative > 0 %}
+                        Focus on common complaints and monitor improvements.
+                    {% elif total > 0 %}
+                        Continue collecting feedback to identify improvement opportunities.
+                    {% else %}
+                        Encourage students to submit feedback.
+                    {% endif %}
+                </p>
+            </div>
+
+        </div>
+    </section>
 
 </div>
 
@@ -444,7 +593,36 @@
         }
     });
     {% endif %}
- 
+ // Top Complaint Keywords Chart
+{% if keyword_labels %}
+new Chart(document.getElementById('keywordChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ keyword_labels | tojson }},
+        datasets: [{
+            label: 'Number of Complaints',
+            data: {{ keyword_counts | tojson }},
+            backgroundColor: '#ef4444',
+            borderRadius: 8,
+            barThickness: 22
+        }]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: {
+                beginAtZero: true,
+                ticks: { precision: 0 }
+            }
+        },
+        plugins: {
+            legend: { display: false }
+        }
+    }
+});
+{% endif %}
 </script>
 
 </body>

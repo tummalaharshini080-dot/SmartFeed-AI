@@ -11,8 +11,6 @@
     <link rel="stylesheet"
     href="{{ url_for('static', filename='css/dashboard.css') }}">
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
     <style>
         .charts-grid {
             display: grid;
@@ -109,6 +107,187 @@
                 grid-column: auto;
             }
         }
+        /* Welcome Banner */
+.welcome-banner {
+    background: linear-gradient(135deg, #4c1d95, #7c3aed, #a855f7);
+    color: white;
+    padding: 35px;
+    border-radius: 20px;
+    margin: 25px 0;
+    box-shadow: 0 8px 25px rgba(76, 29, 149, 0.2);
+}
+
+.welcome-banner h2 {
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+.welcome-banner h3 {
+    font-size: 19px;
+    margin-bottom: 12px;
+    color: #ede9fe;
+}
+
+.welcome-banner p {
+    font-size: 15px;
+    line-height: 1.8;
+    max-width: 750px;
+}
+
+.welcome-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.welcome-features span {
+    background: rgba(255,255,255,0.18);
+    padding: 9px 15px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+/* How SmartFeed AI Works */
+.how-it-works {
+    margin: 30px 0;
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+}
+
+.how-it-works h2 {
+    font-size: 25px;
+    color: #26324a;
+    margin-bottom: 10px;
+}
+
+.works-subtitle {
+    color: #718096;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.works-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.work-card {
+    background: #f8f7ff;
+    padding: 25px;
+    border-radius: 15px;
+    border: 1px solid #e9e4ff;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.work-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(76, 29, 149, 0.12);
+}
+
+.work-number {
+    width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #7c3aed;
+    color: white;
+    border-radius: 12px;
+    font-weight: bold;
+    margin-bottom: 18px;
+}
+
+.work-card h3 {
+    color: #4c1d95;
+    font-size: 17px;
+    margin-bottom: 12px;
+}
+
+.work-card p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+    .works-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Why SmartFeed AI */
+.why-smartfeed {
+    margin: 30px 0;
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+}
+
+.why-smartfeed h2 {
+    color: #26324a;
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+.why-subtitle {
+    color: #718096;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.why-container {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.why-card {
+    background: #f8f7ff;
+    padding: 22px;
+    border-radius: 15px;
+    border: 1px solid #e9e4ff;
+    transition: transform 0.3s ease;
+}
+
+.why-card:hover {
+    transform: translateY(-5px);
+}
+
+.why-icon {
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.why-card h3 {
+    color: #4c1d95;
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+.why-card p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+@media (max-width: 1000px) {
+    .why-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .why-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+
     </style>
 </head>
 
@@ -136,6 +315,109 @@
         <h1>Feedback Dashboard</h1>
         <p>AI-Powered Student Feedback Analytics</p>
     </header>
+    <!-- Welcome Banner -->
+<div class="welcome-banner">
+
+    <h2>Welcome to SmartFeed AI! 👋</h2>
+
+    <h3>Your Voice. Our Improvement.</h3>
+
+    <p>
+        Empowering students to share their valuable feedback
+        and helping institutions improve through AI-powered
+        sentiment analysis.
+    </p>
+
+    <div class="welcome-features">
+        <span>✦ Positive Insights</span>
+        <span>✦ Complaint Tracking</span>
+        <span>✦ Smart Analytics</span>
+    </div>
+
+    <p style="margin-top:20px;">
+        Together, let's build a better learning experience!
+    </p>
+
+</div>
+
+<!-- How SmartFeed AI Works -->
+<section class="how-it-works">
+
+    <h2>How SmartFeed AI Works</h2>
+    <p class="works-subtitle">
+        A simple process to turn student feedback into meaningful improvements.
+    </p>
+
+    <div class="works-container">
+
+        <div class="work-card">
+            <div class="work-number">01</div>
+            <h3>Submit Feedback</h3>
+            <p>
+                Students share their opinions, experiences,
+                and suggestions about the institution.
+            </p>
+        </div>
+
+        <div class="work-card">
+            <div class="work-number">02</div>
+            <h3>AI Sentiment Analysis</h3>
+            <p>
+                Our ML model analyzes feedback and classifies
+                it as Positive, Negative, or Neutral.
+            </p>
+        </div>
+
+        <div class="work-card">
+            <div class="work-number">03</div>
+            <h3>Improve Institution</h3>
+            <p>
+                Feedback insights help identify issues
+                and support better decisions.
+            </p>
+        </div>
+
+    </div>
+</section>
+
+<!-- Why SmartFeed AI -->
+<section class="why-smartfeed">
+
+    <h2>Why SmartFeed AI?</h2>
+
+    <p class="why-subtitle">
+        Making student feedback meaningful, simple and actionable.
+    </p>
+
+    <div class="why-container">
+
+        <div class="why-card">
+            <div class="why-icon">🤖</div>
+            <h3>AI-Powered Analysis</h3>
+            <p>Automatically classifies student feedback into sentiment categories.</p>
+        </div>
+
+        <div class="why-card">
+            <div class="why-icon">📊</div>
+            <h3>Smart Insights</h3>
+            <p>Understand feedback patterns through visual analytics and reports.</p>
+        </div>
+
+        <div class="why-card">
+            <div class="why-icon">📝</div>
+            <h3>Easy Management</h3>
+            <p>Organize feedback and track complaints with simple status updates.</p>
+        </div>
+
+        <div class="why-card">
+            <div class="why-icon">🎯</div>
+            <h3>Better Decisions</h3>
+            <p>Use feedback insights to identify areas that need improvement.</p>
+        </div>
+
+    </div>
+</section>
+
 <!-- Alert System -->
 <div class="alert-box
     {% if alert_level == 'High Alert' %}high
@@ -184,52 +466,7 @@
 
     </div>
 
-    <!-- Charts -->
-    <div class="charts-grid">
-
-        <div class="chart-box">
-            <h2>Sentiment Distribution</h2>
-            <div class="chart-container">
-                <canvas id="sentimentChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-box">
-            <h2>Sentiment Comparison</h2>
-            <div class="chart-container">
-                <canvas id="barChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-box trend-box">
-            <h2>Monthly Feedback Trend</h2>
-
-            {% if month_labels %}
-            <div class="chart-container">
-                <canvas id="monthlyChart"></canvas>
-            </div>
-            {% else %}
-            <div class="empty-chart">
-                Monthly trends will appear after new feedback submissions.
-            </div>
-            {% endif %}
-        </div>
-
-    </div>
-        <!-- Category-wise Feedback Chart -->
-        <div class="chart-box category-box">
-            <h2>Category-wise Feedback Analysis</h2>
-
-            {% if category_labels %}
-            <div class="chart-container">
-                <canvas id="categoryChart"></canvas>
-            </div>
-            {% else %}
-            <div class="empty-chart">
-                No category feedback available yet.
-            </div>
-            {% endif %}
-        </div>
+    
     <!-- Recent Feedback - Owner Only -->
 {% if is_owner %}
 <div class="feedback-box">
@@ -268,173 +505,6 @@
     </div>
 {% endif %}
 </div>
-
-<script>
-    const positive = {{ positive | tojson }};
-    const negative = {{ negative | tojson }};
-    const neutral = {{ neutral | tojson }};
-
-    // Doughnut Chart
-    new Chart(document.getElementById('sentimentChart'), {
-        type: 'doughnut',
-
-        data: {
-            labels: ['Positive', 'Negative', 'Neutral'],
-
-            datasets: [{
-                data: [positive, negative, neutral],
-                backgroundColor: [
-                    '#22c55e',
-                    '#ef4444',
-                    '#f59e0b'
-                ],
-                borderWidth: 2,
-                hoverOffset: 8
-            }]
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'bottom'
-                }
-            }
-        }
-    });
-
-
-    // Bar Chart
-    new Chart(document.getElementById('barChart'), {
-        type: 'bar',
-
-        data: {
-            labels: ['Positive', 'Negative', 'Neutral'],
-
-            datasets: [{
-                label: 'Feedback Count',
-                data: [positive, negative, neutral],
-                backgroundColor: [
-                    '#22c55e',
-                    '#ef4444',
-                    '#f59e0b'
-                ],
-                borderRadius: 8
-            }]
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        precision: 0
-                    }
-                }
-            },
-            plugins: {
-                legend: {
-                    display: false
-                }
-            }
-        }
-    });
-
-
-    // Monthly Feedback Trend
-    {% if month_labels %}
-    new Chart(document.getElementById('monthlyChart'), {
-        type: 'line',
-
-        data: {
-            labels: {{ month_labels | tojson }},
-
-            datasets: [
-                {
-                    label: 'Positive',
-                    data: {{ monthly_positive | tojson }},
-                    borderColor: '#22c55e',
-                    backgroundColor: '#22c55e',
-                    tension: 0.35
-                },
-                {
-                    label: 'Negative',
-                    data: {{ monthly_negative | tojson }},
-                    borderColor: '#ef4444',
-                    backgroundColor: '#ef4444',
-                    tension: 0.35
-                },
-                {
-                    label: 'Neutral',
-                    data: {{ monthly_neutral | tojson }},
-                    borderColor: '#f59e0b',
-                    backgroundColor: '#f59e0b',
-                    tension: 0.35
-                }
-            ]
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        precision: 0
-                    }
-                }
-            }
-        }
-    });
-    {% endif %}
-        // Category-wise Feedback Chart
-{% if category_labels %}
-new Chart(document.getElementById('categoryChart'), {
-    type: 'bar',
-
-    data: {
-        labels: {{ category_labels | tojson }},
-
-        datasets: [{
-            label: 'Feedback Count',
-            data: {{ category_counts | tojson }},
-            backgroundColor: [
-                '#6366f1',
-                '#22c55e',
-                '#f59e0b',
-                '#ec4899',
-                '#06b6d4',
-                '#8b5cf6',
-                '#64748b'
-            ],
-            borderRadius: 8
-        }]
-    },
-
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-            y: {
-                beginAtZero: true,
-                ticks: {
-                    precision: 0
-                }
-            }
-        },
-        plugins: {
-            legend: {
-                display: false
-            }
-        }
-    }
-});
-{% endif %}
-</script>
 
 </body>
 </html>

@@ -20,7 +20,7 @@
         }
 
         .container {
-            max-width: 1100px;
+            max-width: 1200px;
             margin: auto;
         }
 
@@ -33,9 +33,7 @@
             gap: 15px;
         }
 
-        h1 {
-            color: #252b50;
-        }
+        h1 { color: #252b50; }
 
         .header p {
             color: #777;
@@ -50,6 +48,32 @@
             border-radius: 8px;
         }
 
+        .navbar {
+            background: #252b50;
+            padding: 18px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+            border-radius: 12px;
+        }
+
+        .navbar h2 { color: white; }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
         .table-box {
             background: white;
             padding: 25px;
@@ -61,6 +85,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
+            min-width: 850px;
         }
 
         th, td {
@@ -74,19 +99,33 @@
             color: #5146c8;
         }
 
-        .positive {
-            color: #159957;
-            font-weight: bold;
+        .positive { color: #159957; font-weight: bold; }
+        .negative { color: #e04444; font-weight: bold; }
+        .neutral { color: #d18a16; font-weight: bold; }
+
+        .status-form {
+            display: flex;
+            gap: 8px;
+            align-items: center;
         }
 
-        .negative {
-            color: #e04444;
-            font-weight: bold;
+        .status-form select {
+            padding: 9px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
         }
 
-        .neutral {
-            color: #d18a16;
-            font-weight: bold;
+        .status-form button {
+            padding: 9px 13px;
+            background: #6257e8;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .status-form button:hover {
+            background: #493dcc;
         }
 
         .empty {
@@ -94,41 +133,24 @@
             padding: 30px;
             color: #888;
         }
-        .navbar {
-    background: #252b50;
-    padding: 18px 30px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 30px;
-    border-radius: 12px;
-}
 
-.navbar h2 {
-    color: white;
-}
+        .flash {
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            background: #dcfce7;
+            color: #166534;
+        }
 
-.nav-links {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-}
-
-.nav-links a {
-    color: white;
-    text-decoration: none;
-    font-size: 14px;
-}
-
-.nav-links a:hover {
-    color: #a99fff;
-}
+        @media(max-width: 600px) {
+            body { padding: 15px; }
+            .navbar { padding: 18px; }
+        }
     </style>
 </head>
 
 <body>
+
 <nav class="navbar">
     <h2>SmartFeed AI</h2>
 
@@ -140,29 +162,35 @@
         <a href="/history">Feedback History</a>
     </div>
 </nav>
+
 <div class="container">
 
     <div class="header">
         <div>
             <h1>Feedback History</h1>
-            <p>View all student feedback records</p>
+            <p>View and manage all student feedback records</p>
         </div>
 
         <a href="/dashboard" class="back-btn">
             Back to Dashboard
         </a>
     </div>
-<div style="text-align: right; margin-bottom: 20px;">
-    <a href="/download_csv"
-       style="background: #159957;
-              color: white;
-              padding: 12px 20px;
-              text-decoration: none;
-              border-radius: 8px;
-              display: inline-block;">
-        Download CSV
-    </a>
-</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div style="text-align: right; margin-bottom: 20px;">
+        <a href="/download_csv"
+           style="background: #159957; color: white;
+                  padding: 12px 20px; text-decoration: none;
+                  border-radius: 8px; display: inline-block;">
+            Download CSV
+        </a>
+    </div>
+
     <div class="table-box">
 
         <table>
@@ -171,6 +199,8 @@
                     <th>ID</th>
                     <th>Student Feedback</th>
                     <th>AI Sentiment</th>
+                    <th>Status</th>
+                    <th>Update Status</th>
                 </tr>
             </thead>
 
@@ -178,14 +208,45 @@
                 {% for item in feedback_list %}
                 <tr>
                     <td>{{ item.id }}</td>
+
                     <td>{{ item.feedback }}</td>
+
                     <td class="{{ item.sentiment|lower }}">
                         {{ item.sentiment }}
                     </td>
+
+                    <td>{{ item.status }}</td>
+
+                    <td>
+                        <form class="status-form"
+                              action="{{ url_for('update_status', feedback_id=item.id) }}"
+                              method="POST">
+
+                            <select name="status" required>
+                                <option value="New"
+                                    {% if item.status == 'New' %}selected{% endif %}>
+                                    New
+                                </option>
+
+                                <option value="In Progress"
+                                    {% if item.status == 'In Progress' %}selected{% endif %}>
+                                    In Progress
+                                </option>
+
+                                <option value="Resolved"
+                                    {% if item.status == 'Resolved' %}selected{% endif %}>
+                                    Resolved
+                                </option>
+                            </select>
+
+                            <button type="submit">Save</button>
+                        </form>
+                    </td>
                 </tr>
+
                 {% else %}
                 <tr>
-                    <td colspan="3" class="empty">
+                    <td colspan="5" class="empty">
                         No feedback available yet.
                     </td>
                 </tr>
@@ -194,7 +255,6 @@
         </table>
 
     </div>
-
 </div>
 
 </body>

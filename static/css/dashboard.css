@@ -1,47 +1,64 @@
 
+/* ==============================
+   SMARTFEED AI - MODERN DASHBOARD
+================================ */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: Arial, sans-serif;
+    font-family: 'Segoe UI', Arial, sans-serif;
 }
 
 body {
     display: flex;
-    background: #f5f3ff;
-    color: #333;
+    min-height: 100vh;
+    background: #f5f6ff;
+    color: #26324a;
 }
 
+/* SIDEBAR */
+
 .sidebar {
-    width: 230px;
+    width: 250px;
     min-height: 100vh;
-    background: #5b21b6;
-    padding: 25px 15px;
+    background: linear-gradient(180deg, #4c1d95, #6d28d9);
+    padding: 30px 18px;
     color: white;
+    flex-shrink: 0;
 }
 
 .sidebar h2 {
-    margin-bottom: 35px;
+    margin-bottom: 40px;
     text-align: center;
+    font-size: 25px;
+    letter-spacing: 0.5px;
 }
 
 .sidebar a {
     display: block;
-    color: white;
+    color: #eee7ff;
     text-decoration: none;
-    padding: 15px;
+    padding: 15px 18px;
     margin-bottom: 10px;
-    border-radius: 8px;
+    border-radius: 12px;
+    font-size: 15px;
+    transition: 0.3s ease;
 }
 
 .sidebar a:hover,
 .sidebar a.active {
-    background: #7c3aed;
+    background: #8b5cf6;
+    color: white;
+    transform: translateX(4px);
 }
+
+/* MAIN CONTENT */
 
 .main {
     flex: 1;
-    padding: 30px;
+    min-width: 0;
+    padding: 35px;
 }
 
 header {
@@ -50,31 +67,59 @@ header {
 
 header h1 {
     color: #5b21b6;
+    font-size: 34px;
     margin-bottom: 8px;
 }
 
+header p {
+    color: #64748b;
+    font-size: 16px;
+}
+
+/* STATISTICS CARDS */
+
 .cards {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
     margin-bottom: 30px;
 }
 
 .card {
     background: white;
-    padding: 25px;
-    border-radius: 12px;
-    box-shadow: 0 3px 12px #ddd;
+    padding: 26px;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px rgba(40, 30, 80, 0.07);
+    border: 1px solid #eeeaff;
+    transition: 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(40, 30, 80, 0.12);
 }
 
 .card h3 {
-    color: #666;
-    margin-bottom: 15px;
+    color: #64748b;
+    font-size: 16px;
+    margin-bottom: 16px;
 }
 
 .card h2 {
-    font-size: 32px;
-    color: #5b21b6;
+    font-size: 36px;
+    color: #6d28d9;
+}
+
+.card.positive {
+    border-left: 5px solid #16a34a;
+}
+
+.card.negative {
+    border-left: 5px solid #dc2626;
+}
+
+.card.neutral {
+    border-left: 5px solid #f59e0b;
 }
 
 .card.positive h2 {
@@ -89,50 +134,107 @@ header h1 {
     color: #d97706;
 }
 
+/* ALERT SECTION */
+
+.alert-box {
+    background: #fee2e2;
+    border-left: 6px solid #dc2626;
+    padding: 24px;
+    border-radius: 16px;
+    margin-bottom: 28px;
+    color: #991b1b;
+}
+
+.alert-box h2,
+.alert-box h3 {
+    margin-bottom: 12px;
+}
+
+/* CONTENT BOXES */
+
 .chart-box,
 .feedback-box {
     background: white;
-    padding: 25px;
-    border-radius: 12px;
+    padding: 28px;
+    border-radius: 18px;
     margin-bottom: 25px;
-    box-shadow: 0 3px 12px #ddd;
+    box-shadow: 0 5px 20px rgba(40, 30, 80, 0.07);
+    border: 1px solid #eeeaff;
 }
 
 .chart-box h2,
 .feedback-box h2 {
-    margin-bottom: 20px;
+    margin-bottom: 22px;
     color: #5b21b6;
+    font-size: 21px;
 }
+
+/* CHART */
 
 .chart-container {
     height: 300px;
-    max-width: 500px;
+    max-width: 600px;
     margin: auto;
+    position: relative;
 }
+
+/* TABLE */
 
 table {
     width: 100%;
     border-collapse: collapse;
 }
 
-th, td {
-    padding: 14px;
+th,
+td {
+    padding: 16px;
     text-align: left;
     border-bottom: 1px solid #eee;
 }
 
 th {
-    background: #ede9fe;
+    background: #f3e8ff;
     color: #5b21b6;
+    font-weight: 600;
 }
 
-@media (max-width: 900px) {
+td {
+    color: #475569;
+}
+
+tr:hover td {
+    background: #faf8ff;
+}
+
+/* BUTTONS */
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 9px;
+    padding: 11px 18px;
+    background: #6d28d9;
+    color: white;
+    transition: 0.3s ease;
+}
+
+button:hover {
+    background: #4c1d95;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1100px) {
     .cards {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .main {
+        padding: 25px;
     }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 700px) {
     body {
         display: block;
     }
@@ -140,13 +242,36 @@ th {
     .sidebar {
         width: 100%;
         min-height: auto;
+        padding: 20px;
+    }
+
+    .sidebar h2 {
+        margin-bottom: 20px;
     }
 
     .main {
-        padding: 15px;
+        padding: 18px;
+    }
+
+    header h1 {
+        font-size: 27px;
     }
 
     .cards {
         grid-template-columns: 1fr;
+    }
+
+    .chart-container {
+        height: 250px;
+    }
+
+    .chart-box,
+    .feedback-box {
+        padding: 18px;
+        overflow-x: auto;
+    }
+
+    table {
+        min-width: 500px;
     }
 }

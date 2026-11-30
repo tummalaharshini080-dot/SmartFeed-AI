@@ -9,7 +9,7 @@ import io
 import os
 import hmac
 from functools import wraps
-
+from collections import Counter
 
 app = Flask(__name__)
 app.secret_key = os.environ.get(
@@ -153,6 +153,7 @@ def get_db_connection():
     return conn
 
 
+
 # Create database and update existing table
 def create_database():
     conn = get_db_connection()
@@ -164,7 +165,8 @@ def create_database():
             feedback TEXT NOT NULL,
             sentiment TEXT NOT NULL,
             created_at TEXT,
-            category TEXT DEFAULT 'Other'
+            category TEXT DEFAULT 'Other',
+            status TEXT NOT NULL DEFAULT 'New'
         )
     """)
 
@@ -180,6 +182,12 @@ def create_database():
         cursor.execute(
             "ALTER TABLE feedback ADD COLUMN category TEXT DEFAULT 'Other'"
         )
+
+    if "status" not in columns:
+        cursor.execute("""
+            ALTER TABLE feedback
+            ADD COLUMN status TEXT NOT NULL DEFAULT 'New'
+        """)
 
     conn.commit()
     conn.close()
@@ -220,8 +228,9 @@ def submit_feedback():
     cursor = conn.cursor()
 
     cursor.execute("""
-        INSERT INTO feedback (feedback, sentiment, created_at, category)
-        VALUES (?, ?, CURRENT_TIMESTAMP, ?)
+       INSERT INTO feedback
+(feedback, sentiment, created_at, category, status)
+VALUES (?, ?, CURRENT_TIMESTAMP, ?, 'New')
     """, (feedback_text, prediction, category))
 
     conn.commit()
@@ -368,6 +377,35 @@ def suggestions():
         total_negative=total_negative
     )
 
+# Update Feedback Status
+@app.route('/update_status/<int:feedback_id>', methods=['POST'])
+@owner_required
+def update_status(feedback_id):
+
+    status = request.form.get('status', '')
+
+    allowed_statuses = ['New', 'In Progress', 'Resolved']
+
+    if status not in allowed_statuses:
+        flash("Invalid feedback status.", "error")
+        return redirect(url_for('history'))
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE feedback
+        SET status = ?
+        WHERE id = ?
+    """, (status, feedback_id))
+
+    conn.commit()
+    conn.close()
+
+    flash("Feedback status updated successfully!", "success")
+
+    return redirect(url_for('history'))
+
 # Feedback History
 @app.route('/history')
 @owner_required
@@ -377,7 +415,7 @@ def history():
     cursor = conn.cursor()
 
     cursor.execute("""
-        SELECT id, feedback, sentiment, category
+        SELECT id, feedback, sentiment, category, status
         FROM feedback
         ORDER BY id DESC
     """)
@@ -433,12 +471,125 @@ def download_csv():
 
 
 
+
 # Analytics Page
 @app.route('/analysis')
 def analysis():
 
     conn = get_db_connection()
     cursor = conn.cursor()
+
+    # Sentiment counts
+    cursor.execute("SELECT COUNT(*) FROM feedback")
+    total = cursor.fetchone()[0]
+
+    cursor.execute("""
+        SELECT COUNT(*) FROM feedback
+        WHERE sentiment = 'Positive'
+    """)
+    positive = cursor.fetchone()[0]
+
+    cursor.execute("""
+        SELECT COUNT(*) FROM feedback
+        WHERE sentiment = 'Negative'
+    """)
+    negative = cursor.fetchone()[0]
+
+    cursor.execute("""
+        SELECT COUNT(*) FROM feedback
+        WHERE sentiment = 'Neutral'
+    """)
+    neutral = cursor.fetchone()[0]
+
+    # Category-wise counts
+    cursor.execute("""
+        SELECT category, COUNT(*) AS total
+        FROM feedback
+        GROUP BY category
+        ORDER BY total DESC
+    """)
+    category_data = cursor.fetchall()
+
+    category_labels = [row["category"] for row in category_data]
+    category_counts = [row["total"] for row in category_data]
+
+    # Monthly feedback counts
+    cursor.execute("""
+        SELECT
+            strftime('%Y-%m', created_at) AS month,
+            COUNT(*) AS total,
+            SUM(CASE WHEN sentiment = 'Positive' THEN 1 ELSE 0 END) AS positive,
+            SUM(CASE WHEN sentiment = 'Negative' THEN 1 ELSE 0 END) AS negative,
+            SUM(CASE WHEN sentiment = 'Neutral' THEN 1 ELSE 0 END) AS neutral
+        FROM feedback
+        WHERE created_at IS NOT NULL
+        GROUP BY strftime('%Y-%m', created_at)
+        ORDER BY month ASC
+    """)
+
+    monthly_data = cursor.fetchall()
+
+    month_labels = [row["month"] for row in monthly_data]
+    monthly_totals = [row["total"] for row in monthly_data]
+    monthly_positive = [row["positive"] for row in monthly_data]
+    monthly_negative = [row["negative"] for row in monthly_data]
+    monthly_neutral = [row["neutral"] for row in monthly_data]
+
+    # Top Complaint Keywords from Negative Feedback
+    cursor.execute("""
+        SELECT feedback
+        FROM feedback
+        WHERE sentiment = 'Negative'
+    """)
+
+    negative_feedback = cursor.fetchall()
+
+    stop_words = {
+        "is", "the", "a", "an", "are", "was", "were",
+        "and", "of", "to", "in", "for", "it", "this",
+        "that", "i", "we", "you", "he", "she", "they",
+        "my", "our", "very", "not", "do", "does",
+        "about", "her", "his", "their", "with", "on",
+        "have", "has", "had", "be", "been", "being",
+        "good", "excellent", "satisfied", "like","working", "dont"
+    }
+
+    keyword_counter = Counter()
+
+    for row in negative_feedback:
+        words = re.findall(r'\b[a-zA-Z]{3,}\b', row["feedback"].lower())
+
+        complaint_words = [
+            word for word in words
+            if word not in stop_words
+        ]
+
+        # Count each keyword only once per feedback record
+        keyword_counter.update(set(complaint_words))
+
+    top_keywords = keyword_counter.most_common(10)
+
+    keyword_labels = [item[0].title() for item in top_keywords]
+    keyword_counts = [item[1] for item in top_keywords]
+
+    conn.close()
+
+    return render_template(
+        'analysis.html',
+        total=total,
+        positive=positive,
+        negative=negative,
+        neutral=neutral,
+        category_labels=category_labels,
+        category_counts=category_counts,
+        month_labels=month_labels,
+        monthly_totals=monthly_totals,
+        monthly_positive=monthly_positive,
+        monthly_negative=monthly_negative,
+        monthly_neutral=monthly_neutral,
+        keyword_labels=keyword_labels,
+        keyword_counts=keyword_counts
+    )
 
     # Sentiment counts
     cursor.execute("SELECT COUNT(*) FROM feedback")
